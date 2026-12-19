@@ -188,6 +188,42 @@
 						"structure"
 					]
 				}
+			},
+			{
+				"name": "updatewatermark",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "check_count",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "AzureSqlDatabase1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "update dbo.customers set LastWatermark = GETDATE(),LastRunStatus = 'Started' where LastWatermark = '@{variables('watermark')}'",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
 			}
 		],
 		"variables": {
