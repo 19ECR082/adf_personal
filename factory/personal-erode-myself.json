@@ -1,0 +1,16 @@
+{
+	"name": "personal-erode-myself",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "eb1a4ee5-f54c-4303-8473-2a8253c343a3",
+		"tenantId": "2e0de82c-80f5-4e39-8cf5-d7197b351638"
+	}
+}
