@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Get_watermark",
+				"name": "Get_previous_watermark",
 				"type": "Lookup",
 				"dependsOn": [],
 				"policy": {
@@ -18,7 +18,7 @@
 					"source": {
 						"type": "AzureSqlSource",
 						"sqlReaderQuery": {
-							"value": "select LastWatermark from dbo.PipelineWatermark",
+							"value": "select LastWatermark from dbo.PipelineWatermark\nWHERE PipelineName = 'PL_Load_Customers'",
 							"type": "Expression"
 						},
 						"queryTimeout": "02:00:00",
@@ -31,11 +31,11 @@
 				}
 			},
 			{
-				"name": "set_watermark_value",
+				"name": "set_previous_watermark",
 				"type": "SetVariable",
 				"dependsOn": [
 					{
-						"activity": "Get_watermark",
+						"activity": "Get_previous_watermark",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -47,9 +47,9 @@
 				},
 				"userProperties": [],
 				"typeProperties": {
-					"variableName": "watermark",
+					"variableName": "previous_watermark",
 					"value": {
-						"value": "@activity('Get_watermark').output.firstRow.LastWatermark",
+						"value": "@activity('Get_previous_watermark').output.firstRow.LastWatermark",
 						"type": "Expression"
 					}
 				}
@@ -75,7 +75,14 @@
 						{
 							"name": "Copy_raw_data",
 							"type": "Copy",
-							"dependsOn": [],
+							"dependsOn": [
+								{
+									"activity": "Script1",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
 							"policy": {
 								"timeout": "0.12:00:00",
 								"retry": 0,
@@ -88,7 +95,7 @@
 								"source": {
 									"type": "AzureSqlSource",
 									"sqlReaderQuery": {
-										"value": "select * from dbo.Customers \nwhere UpdatedDate>= '@{variables('watermark')}'",
+										"value": "select * from dbo.Customers \nwhere UpdatedDate > '@{variables('previous_watermark')}' and UpdatedDate <= '@{variables('latest_watermark')}'",
 										"type": "Expression"
 									},
 									"queryTimeout": "02:00:00",
@@ -128,6 +135,35 @@
 									"type": "DatasetReference"
 								}
 							]
+						},
+						{
+							"name": "Script1",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "AzureSqlDatabase1",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "UPDATE dbo.PipelineWatermark\nSET LastRunStatus = 'Started',\n    LastUpdatedDate = GETDATE()\nWHERE PipelineName = 'PL_Load_Customers';",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
 						}
 					]
 				}
@@ -137,7 +173,13 @@
 				"type": "Lookup",
 				"dependsOn": [
 					{
-						"activity": "set_watermark_value",
+						"activity": "set_previous_watermark",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "set_lastest_warkmark",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -155,7 +197,7 @@
 					"source": {
 						"type": "AzureSqlSource",
 						"sqlReaderQuery": {
-							"value": "select count(*) as count_row from dbo.Customers \nwhere UpdatedDate>= '@{variables('watermark')}'",
+							"value": "select count(*) as count_row from dbo.Customers \nwhere UpdatedDate > '@{variables('previous_watermark')}' and UpdatedDate <= '@{variables('latest_watermark')}'",
 							"type": "Expression"
 						},
 						"queryTimeout": "02:00:00",
@@ -168,7 +210,7 @@
 				}
 			},
 			{
-				"name": "updatewatermark",
+				"name": "update_success",
 				"type": "Script",
 				"dependsOn": [
 					{
@@ -195,17 +237,125 @@
 						{
 							"type": "Query",
 							"text": {
-								"value": "update dbo.PipelineWatermark set LastWatermark = GETDATE(),LastRunStatus = 'Started' where LastWatermark = @{variables('watermark')}",
+								"value": "UPDATE dbo.PipelineWatermark\nSET LastWatermark = '@{variables('latest_watermark')}',\n    LastRunStatus = 'Completed',\n    LastUpdatedDate = GETDATE()\nWHERE PipelineName = 'PL_Load_Customers';",
 								"type": "Expression"
 							}
 						}
 					],
 					"scriptBlockExecutionTimeout": "02:00:00"
 				}
+			},
+			{
+				"name": "Get_lastest_watermark",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select max(UpdatedDate) as latest_watermark from dbo.customers\n",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "AzureSqlTable1",
+						"type": "DatasetReference"
+					}
+				}
+			},
+			{
+				"name": "set_lastest_warkmark",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "Get_lastest_watermark",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "latest_watermark",
+					"value": {
+						"value": "@activity('Get_lastest_watermark').output.firstRow.latest_watermark",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "update_failed",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "check_count",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "AzureSqlDatabase1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "UPDATE dbo.PipelineWatermark\nSET LastRunStatus = 'Failed',\n    LastUpdatedDate = GETDATE()\nWHERE PipelineName = 'PL_Load_Customers';",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail1",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "update_failed",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": "Pipeline failed",
+					"errorCode": "500"
+				}
 			}
 		],
 		"variables": {
-			"watermark": {
+			"previous_watermark": {
+				"type": "String"
+			},
+			"latest_watermark": {
 				"type": "String"
 			}
 		},
