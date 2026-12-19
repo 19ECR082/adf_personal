@@ -68,7 +68,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
-						"value": "@greater(activity('getcount').output.firstRow.countRow, 0)",
+						"value": "@greater(activity('getcount').output.firstRow.count_row, 0)",
 						"type": "Expression"
 					},
 					"ifTrueActivities": [
@@ -195,7 +195,7 @@
 						{
 							"type": "Query",
 							"text": {
-								"value": "update dbo.customers set LastWatermark = GETDATE(),LastRunStatus = 'Started' where LastWatermark = '@{variables('watermark')}'",
+								"value": "update dbo.PipelineWatermark set LastWatermark = GETDATE(),LastRunStatus = 'Started' where LastWatermark = @{variables('watermark')}",
 								"type": "Expression"
 							}
 						}
