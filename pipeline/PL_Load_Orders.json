@@ -228,6 +228,10 @@
 									"referenceName": "DelimitedText1",
 									"type": "DatasetReference",
 									"parameters": {
+										"folder_name": {
+											"value": "@variables('folder_name')",
+											"type": "Expression"
+										},
 										"file_name": {
 											"value": "@variables('file_name')",
 											"type": "Expression"
