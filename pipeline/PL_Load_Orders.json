@@ -261,7 +261,7 @@
 									{
 										"type": "Query",
 										"text": {
-											"value": "update dbo.PipelineWatermark set \nLastUpdatedDate = GETDATE(),\nLastRunStatus = 'Started',\nwhere PipelineName = 'PL_Load_Orders'",
+											"value": "update dbo.PipelineWatermark set \nLastUpdatedDate = GETDATE(),\nLastRunStatus = 'Started'\nwhere PipelineName = 'PL_Load_Orders'",
 											"type": "Expression"
 										}
 									}
