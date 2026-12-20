@@ -1,0 +1,133 @@
+{
+	"name": "PL_Load_Orders",
+	"properties": {
+		"activities": [
+			{
+				"name": "Get_previous_watermark",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select LastWatermark from dbo.PipelineWatermark\nWHERE PipelineName = 'PL_Load_Customers'",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "AzureSqlTable1",
+						"type": "DatasetReference"
+					}
+				}
+			},
+			{
+				"name": "Get_latest_warkmark",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select max(UpdatedDate) as latest_watermark from dbo.Orders",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "AzureSqlTable1",
+						"type": "DatasetReference"
+					}
+				}
+			},
+			{
+				"name": "previous_warkmark",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "Get_previous_watermark",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "previous_watermark",
+					"value": {
+						"value": "@activity('Get_previous_watermark').output.firstRow.LastWatermark",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "latest_warkmark",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "Get_latest_warkmark",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "lastest_warkmark",
+					"value": {
+						"value": "@activity('Get_latest_warkmark').output.firstRow.latest_watermark",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "getcount",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": []
+			}
+		],
+		"variables": {
+			"previous_watermark": {
+				"type": "String"
+			},
+			"lastest_warkmark": {
+				"type": "String"
+			}
+		},
+		"annotations": []
+	}
+}
