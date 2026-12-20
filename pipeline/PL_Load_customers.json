@@ -359,6 +359,9 @@
 				"type": "String"
 			}
 		},
+		"folder": {
+			"name": "archieve"
+		},
 		"annotations": []
 	}
 }

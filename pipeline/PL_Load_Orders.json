@@ -381,6 +381,9 @@
 				"defaultValue": "raw/orders"
 			}
 		},
+		"folder": {
+			"name": "archieve"
+		},
 		"annotations": []
 	}
 }
