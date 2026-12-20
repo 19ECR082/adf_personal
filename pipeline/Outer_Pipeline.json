@@ -71,6 +71,10 @@
 									"WatermarkColumn": {
 										"value": "@item().WatermarkColumn",
 										"type": "Expression"
+									},
+									"Folder_name": {
+										"value": "@item().TargetFolder",
+										"type": "Expression"
 									}
 								}
 							}

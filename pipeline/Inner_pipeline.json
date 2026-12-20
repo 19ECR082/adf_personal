@@ -279,6 +279,10 @@
 									"referenceName": "DelimitedText1",
 									"type": "DatasetReference",
 									"parameters": {
+										"folder_name": {
+											"value": "@pipeline().parameters.Folder_name",
+											"type": "Expression"
+										},
 										"file_name": {
 											"value": "@concat('pipeline().parameters.table_name','_',variables('current_time'),'.csv')",
 											"type": "Expression"
@@ -288,6 +292,95 @@
 							]
 						}
 					]
+				}
+			},
+			{
+				"name": "Update_success",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "If Condition1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "AzureSqlDatabase1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "UPDATE dbo.PipelineWatermark\nSET LastWatermark = '@{variables('latest_warkmark')}',\n    LastRunStatus = 'Completed',\n    LastUpdatedDate = '@{variables('current_time')}'\nWHERE Table_name = '@{pipeline().parameters.table_name}';",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Update_failed",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "If Condition1",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "AzureSqlDatabase1",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "UPDATE dbo.PipelineWatermark\nSET LastRunStatus = 'Failed',\n    LastUpdatedDate = '@{variables('current_time')}'\nWHERE table_name = '@{pipeline().parameters.table_name}';",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "Fail1",
+				"type": "Fail",
+				"dependsOn": [
+					{
+						"activity": "Update_failed",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"message": "Failed",
+					"errorCode": "500"
 				}
 			}
 		],
@@ -299,6 +392,10 @@
 			"WatermarkColumn": {
 				"type": "string",
 				"defaultValue": "UpdatedDate"
+			},
+			"Folder_name": {
+				"type": "string",
+				"defaultValue": "raw"
 			}
 		},
 		"variables": {
