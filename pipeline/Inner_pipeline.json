@@ -284,7 +284,7 @@
 											"type": "Expression"
 										},
 										"file_name": {
-											"value": "@concat('@{pipeline().parameters.table_name}','_',variables('current_time'),'.csv')",
+											"value": "@concat(pipeline().parameters.table_name,'_',variables('current_time'),'.csv')",
 											"type": "Expression"
 										}
 									}
