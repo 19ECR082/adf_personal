@@ -67,6 +67,10 @@
 									"table_name": {
 										"value": "@item().SourceTable",
 										"type": "Expression"
+									},
+									"WatermarkColumn": {
+										"value": "@item().WatermarkColumn",
+										"type": "Expression"
 									}
 								}
 							}
